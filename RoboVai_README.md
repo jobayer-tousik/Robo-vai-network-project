@@ -13,8 +13,9 @@ Companion files: `RoboVai_Test_Matrix.md`, `RoboVai_Troubleshooting.md`, `RoboVa
 - **Mymensingh branch:** `Mymensingh Branch-R3` (hostname `BranchA-R3`), `BranchA-SW`, 6 PCs, `BranchA-AP`, `BA-LAPTOP`.
 - **Rajshahi branch:** `Rajshahi Branch-R4` (hostname `BranchB-R4`), `BranchB-SW`, 6 PCs, `BranchB-AP`, `BB-LAPTOP`.
 - **Owner office:** `Owner-R5`, `Owner-SW`, `OWNER-PC`, `OWNER-LAPTOP`.
+- **Perimeter firewall:** `FW-R` (2911) sits between `ISP-R6` and `HQ-R1`/`HQ-R2`. It is an ACL-based packet-filtering firewall (Packet Tracer 6.2 has no ASA).
 - **Internet simulation:** `ISP-R6`, `INTERNET-SERVER` `203.0.113.10`, `Cloud0` (decorative).
-- Totals: 6 routers, 7 switches, 3 APs, 5 servers + INTERNET-SERVER, 23 PCs, 4 laptops.
+- Totals: 7 routers (6 + `FW-R`), 7 switches, 3 APs, 5 servers + INTERNET-SERVER, 23 PCs, 4 laptops.
 
 ## 2. VLAN and IP plan
 | VLAN | Name | Subnet | Gateway |
@@ -35,19 +36,20 @@ Companion files: `RoboVai_Test_Matrix.md`, `RoboVai_Troubleshooting.md`, `RoboVa
 | 140 | OWNER | 192.168.4.0/28 | .1 |
 | 254 | HSRP-TRANSIT | 192.168.250.0/29 | VIP .1 (HQ-R1 .2, HQ-R2 .3, CORE-SW .4) |
 
-WAN links: ISP-R6 to HQ-R1 `192.168.251.0/30`; ISP-R6 to HQ-R2 `192.168.251.4/30`; HQ-R1 to Mymensingh `192.168.252.0/30` (serial); HQ-R1 to Rajshahi `192.168.253.0/30` (serial); HQ-R1 to Owner `192.168.254.0/30`. Internet `203.0.113.0/24`.
+WAN links: ISP-R6 to FW-R `192.168.251.0/30` (ISP .1, FW-R .2); FW-R to HQ-R1 `192.168.251.8/30` (FW-R .9, HQ-R1 .10); FW-R to HQ-R2 `192.168.251.12/30` (FW-R .13, HQ-R2 .14); HQ-R1 to Mymensingh `192.168.252.0/30` (serial); HQ-R1 to Rajshahi `192.168.253.0/30` (serial); HQ-R1 to Owner `192.168.254.0/30`. Internet `203.0.113.0/24`.
 
 ## 3. Technologies used
 - **Layer 2:** VLANs, 802.1Q trunks, LACP EtherChannel (Po1), Rapid-PVST (CORE-SW root).
 - **Layer 3:** SVIs on CORE-SW, router-on-a-stick at branches, **OSPF** (HQ area 0), **RIPv2** (Mymensingh), **EIGRP AS 100** (Rajshahi), static route (Owner), redistribution on HQ-R1, default routes to ISP.
 - **Services:** DHCP server with relay (`ip helper-address`), DNS (`robovai.com`, `www`, `mail`, `dns`, `dhcp`), HTTP, SMTP/POP3 mail with 8 users.
-- **NAT/PAT** on HQ-R1 and HQ-R2 (overload on the ISP-facing interface).
+- **NAT/PAT** on HQ-R1 and HQ-R2 (overload on the FW-R-facing interface) and a second PAT on FW-R towards the ISP.
+- **Perimeter firewall (`FW-R`):** ACL `OUTSIDE-IN` on the internet-facing interface permits only reply traffic (TCP `established`, ICMP echo-reply/unreachable, DNS replies) and denies everything else, so nobody on the internet can start a connection into the company while inside users can still go out.
 - **HSRP** between HQ-R1 (priority 110, preempt) and HQ-R2 (100), VIP 192.168.250.1.
 - **Security:** extended ACLs (owner, branch, HR, guest), port security (max 2, restrict, sticky), SSH v2, login banner, `enable secret`, console password, VTY ACL (only HQ-IT 192.168.0.128/28), unused ports shut down.
 - **Wireless:** WPA2-PSK (AES) on three APs.
 
 ## 4. Access control summary
-- Owner network can reach HQ-Admin, the server farm and the internet; other HQ departments cannot reach the owner network.
+- Owner can contact all internal PCs (HQ and both branches). Nobody except HQ-Admin can start contact with the owner network; other departments' answers to the owner are allowed (`echo-reply` / `established` rules). Everyone else must go through HQ-Admin, who forwards approved requests (this approval step is a company process, it cannot be enforced inside e-mail in Packet Tracer).
 - Branch admins reach HQ-Admin and the other branch's admin; other branch PCs reach only the server farm and the internet.
 - HR cannot reach Finance, HQ-Admin or the owner network.
 - Guest Wi-Fi gets DHCP, DNS and internet only, nothing inside the company.
@@ -64,6 +66,8 @@ WAN links: ISP-R6 to HQ-R1 `192.168.251.0/30`; ISP-R6 to HQ-R2 `192.168.251.4/30
 
 ## 6. Known limitations (Packet Tracer 6.2)
 - HSRP interface tracking (`standby track`) and `standby version 2` are not available.
+- No ASA firewall, zone-based firewall, CBAC (`ip inspect`) or reflexive ACL in this version, so `FW-R` filters with plain ACLs (not a true stateful firewall).
+- `FW-R` is a single device; its failure would cut internet access (no firewall redundancy).
 - OWNER-LAPTOP is wired (no wireless module).
 - Port-security violation behaviour was configured but not tested with a rogue device.
 - Access switches have no management IP, so they are configured by console only (no SSH).

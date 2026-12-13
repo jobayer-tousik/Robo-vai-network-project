@@ -24,13 +24,16 @@ Sharing routes learned from one protocol into another. On HQ-R1 OSPF, RIP, EIGRP
 `ip helper-address 192.168.0.194` on the SVIs and branch sub-interfaces forwards DHCP broadcasts to the server as unicast.
 
 **8. What is NAT/PAT here?**
-Private 192.168.x.x addresses are translated to the HQ router's ISP-facing address with `overload` (PAT). Inside interfaces: LAN and WAN links; outside: Gi0/0 towards the ISP. The INTERNET-SERVER ping proves it.
+Private 192.168.x.x addresses are translated to the HQ router's uplink address with `overload` (PAT) and again on FW-R's outside interface (192.168.251.2). Inside interfaces: LAN and WAN links; outside: Gi0/0 towards FW-R/ISP. The INTERNET-SERVER ping proves it.
 
 **9. How does HSRP work in your design?**
 HQ-R1 (priority 110) and HQ-R2 (100) share virtual IP 192.168.250.1; CORE-SW's default route points at it. When HQ-R1's interface was shut, HQ-R2 became Active and internet pings continued; with preempt HQ-R1 took over again.
 
 **10. What could not be done in Packet Tracer?**
-HSRP `track` and HSRP version 2 are not supported in PT 6.2, so ISP-link failure tracking was not configured.
+HSRP `track` and HSRP version 2 are not supported in PT 6.2, so ISP-link failure tracking was not configured. PT 6.2 Student also has no ASA, zone-based firewall, CBAC or reflexive ACLs.
+
+**10a. Do you have a firewall?**
+Yes, `FW-R`, a router placed between ISP-R6 and HQ-R1/HQ-R2 acting as a perimeter packet-filtering firewall. ACL `OUTSIDE-IN` on its internet side allows only returning traffic (TCP established, ICMP echo-reply/unreachable, DNS replies) and denies everything else; it also does PAT. Proof: INTERNET-SERVER can ping ISP-R6 but gets "Destination host unreachable" for FW-R's outside address, while inside PCs still reach the internet. Honest limit: it is not a stateful ASA firewall; a real design would use an ASA (or NGFW), and redundancy for the firewall.
 
 **11. What does the owner-office ACL do?**
 `TO-OWNER` (HQ-R1 Gi0/2 out) lets only HQ-Admin, the server farm and returning internet traffic reach the owner network.

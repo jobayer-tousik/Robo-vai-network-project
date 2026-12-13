@@ -54,9 +54,19 @@ Only results that were actually observed in Packet Tracer are marked PASS/FAIL. 
 | 31 | `show ip ssh` on 6 routers and CORE-SW (SSH v2) | PASS |
 | 32 | Violation test (plugging an unknown device into a secured port) | NOT TESTED |
 
+## Perimeter firewall (FW-R) - tested 2026-12-14
+| # | Test | Result |
+|---|------|--------|
+| 33 | FW-R pings ISP-R6 `192.168.251.1`, INTERNET-SERVER `203.0.113.10`, HQ-R1 `.10`, HQ-R2 `.14` | PASS (5/5, 5/5, 5/5, 4/5 first ARP) |
+| 34 | ADMIN-PC1 (HQ) ping INTERNET-SERVER through FW-R | PASS 4/4 (TTL 124) |
+| 35 | BA-ADMIN-PC1 (Mymensingh) ping INTERNET-SERVER | PASS 4/4 |
+| 36 | HQ-R1 `g0/1` shut (HSRP failover): ADMIN-PC1 ping INTERNET-SERVER | PASS 4/4; `sh standby brief` showed Init, then Active after `no shutdown` |
+| 37 | INTERNET-SERVER ping ISP-R6 `.1` (allowed) vs FW-R outside `192.168.251.2` (blocked by `OUTSIDE-IN`) | PASS: 4/4 vs Destination host unreachable |
+
 ## Known gaps and findings
 1. **FIXED:** HR-PC1 could reach ADMIN-PC1 (4/4 replies) although the brief says HR must not reach HQ Admin directly. Added `5 deny ip 192.168.0.176 0.0.0.15 192.168.0.160 0.0.0.15` to HR-IN on CORE-SW. Re-test: HR-PC1 to ADMIN-PC1 = Destination host unreachable (blocked), HR-PC1 to WEB-SERVER = 4/4 PASS.
 2. HSRP `standby track` and `standby version 2` are not supported in Packet Tracer 6.2, so ISP-link tracking was not configured.
 3. OWNER-PC to 192.168.0.130 timed out; that address was assumed to be an IT host and was not confirmed, so the result is inconclusive.
 4. Only a subset of the 23 PCs was tested individually.
-5. Reverse-direction ACL tests (Owner to branches) and ACL effect on email were not run.
+5. Owner to HR/Finance/branch PCs works after adding reply-permit rules (echo-reply / established); new connections towards Owner stay blocked. Owner to HR-PC1, FIN-PC1, a Mymensingh PC, a Rajshahi PC and ADMIN-PC1 replied (3/4-4/4, first ARP lost). ACL effect on email beyond the HR to Admin mail test was not run.
+6. FW-R is an ACL packet filter, not a stateful ASA; only INTERNET-SERVER to FW-R and ISP paths were tested from the outside.

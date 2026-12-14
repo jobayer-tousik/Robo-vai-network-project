@@ -50,6 +50,9 @@ WAN links: ISP-R6 to FW-R `192.168.251.0/30` (ISP .1, FW-R .2); FW-R to HQ-R1 `1
 
 ## 4. Access control summary
 - Owner can contact all internal PCs (HQ and both branches). Nobody except HQ-Admin can start contact with the owner network; other departments' answers to the owner are allowed (`echo-reply` / `established` rules). Everyone else must go through HQ-Admin, who forwards approved requests (this approval step is a company process, it cannot be enforced inside e-mail in Packet Tracer).
+- HQ Sales (192.168.0.0/27) and Mymensingh Sales (192.168.2.32/27) can reach each other (rule `55` in `FROM-MYM` on HQ-R1). Tested both ways: BA-SALES-PC1 (.35) to SALES-PC1 (.2) 3/4 (first ARP lost) and SALES-PC1 to BA-SALES-PC1 4/4. Rajshahi has no Sales department, so nothing was added there.
+- HQ Finance (192.168.0.144/28) and Rajshahi Accounts (192.168.3.32/27) can reach each other (rule `55` in `FROM-RAJ`). HQ IT (192.168.0.128/28) and Mymensingh Support (192.168.2.64/27) can reach each other (rule `56` in `FROM-MYM`). Tested: BB-ACCOUNTS-PC1 to FIN-PC1 3/4, SUPPORT-PC1 to IT-PC1 3/4 (first ARP lost).
+- Branch Admin (Mymensingh 192.168.2.0/27, Rajshahi 192.168.3.0/27) can reach the Owner network (rules `45` in `FROM-MYM`/`FROM-RAJ`, `15`/`16` in `TO-OWNER`). Tested: BA-ADMIN-PC1 to OWNER-PC 4/4, BB-ADMIN-PC1 to OWNER-PC 3/4; BB-ACCOUNTS-PC1 and SUPPORT-PC1 to OWNER-PC stay blocked.
 - Branch admins reach HQ-Admin and the other branch's admin; other branch PCs reach only the server farm and the internet.
 - HR cannot reach Finance, HQ-Admin or the owner network.
 - Guest Wi-Fi gets DHCP, DNS and internet only, nothing inside the company.
